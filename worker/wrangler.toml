@@ -1,0 +1,11 @@
+name = "talks-api"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "RATE_LIMIT_KV"
+id = "b6b899318a934043b8fb3afe7285491f"
+
+[triggers]
+crons = ["0 * * * *"]

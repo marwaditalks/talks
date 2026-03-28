@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talks - Feed</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="feed.html" class="logo">Talks</a>
+    <div style="display:flex; gap: 1rem; align-items:center;">
+      <span class="badge">Anonymous</span>
+      <button onclick="logout()" class="btn-secondary" style="font-size:0.8rem; padding: 0.3rem 0.6rem; border-radius: 4px; cursor: pointer; border: 1px solid var(--text-muted); background:none; color:var(--text-main);">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+      <h2>Popular Posts</h2>
+      <button id="new-post-btn" class="btn">New Post</button>
+    </div>
+
+    <div id="error-msg" class="alert"></div>
+
+    <div id="posts-container">
+      Loading posts...
+    </div>
+
+    <!-- New Post Modal -->
+    <div id="post-modal" class="modal">
+      <div class="modal-content">
+        <h3>Create New Post</h3>
+        <form id="post-form">
+          <label>Title:</label>
+          <input type="text" id="post-title" maxlength="100" required>
+          <label>Content:</label>
+          <textarea id="post-content" rows="5" maxlength="2000" required></textarea>
+          
+          <div style="display: flex; justify-content: flex-end; gap: 1rem; margin-top: 1rem;">
+            <button type="button" id="close-modal-btn" class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="btn">Post</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Talks — No accounts. No tracking. No logs.
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    requireAuth();
+
+    const postModal = document.getElementById('post-modal');
+    document.getElementById('new-post-btn').addEventListener('click', () => postModal.classList.add('open'));
+    document.getElementById('close-modal-btn').addEventListener('click', () => postModal.classList.remove('open'));
+
+    async function loadPosts() {
+      try {
+        const data = await apiCall('/api/posts');
+        const container = document.getElementById('posts-container');
+        container.innerHTML = '';
+        
+        if (!data.posts || data.posts.length === 0) {
+          container.innerHTML = '<p>No active posts found. Check back later or create one!</p>';
+          return;
+        }
+
+        data.posts.forEach(post => {
+          const el = document.createElement('div');
+          el.className = 'post-item';
+          
+          el.innerHTML = `
+            <div class="vote-col">
+              <button class="vote-btn upvote" data-id="${post.id}" data-val="1">▲</button>
+              <span class="score" id="score-${post.id}">${post.score}</span>
+              <button class="vote-btn downvote" data-id="${post.id}" data-val="-1">▼</button>
+            </div>
+            <div class="post-content" style="cursor: pointer;" onclick="window.location.href='post.html?id=${post.id}'">
+              <h3 style="margin-bottom: 0.3rem;">${escapeHtml(post.title)}</h3>
+              <div class="post-meta">
+                Posted by <strong>${escapeHtml(post.author_username)}</strong> • ${timeAgo(post.created_at)}
+              </div>
+              <p style="color: var(--text-muted); font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                ${escapeHtml(post.content)}
+              </p>
+            </div>
+          `;
+          container.appendChild(el);
+        });
+
+        // Add vote listeners
+        document.querySelectorAll('.vote-btn').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation(); // prevent clicking through to post page
+            const postId = btn.getAttribute('data-id');
+            const val = parseInt(btn.getAttribute('data-val'));
+            try {
+              const res = await apiCall('/api/vote', 'POST', { postId, voteType: val });
+              document.getElementById(`score-${postId}`).textContent = res.score;
+            } catch(e) { alert(e.message); }
+          });
+        });
+
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    document.getElementById('post-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('post-title').value.trim();
+      const content = document.getElementById('post-content').value.trim();
+      try {
+        await apiCall('/api/post', 'POST', { title, content });
+        postModal.classList.remove('open');
+        document.getElementById('post-form').reset();
+        await loadPosts();
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    function escapeHtml(unsafe) {
+      if(!unsafe) return '';
+      return unsafe
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+    }
+
+    loadPosts();
+  </script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talks - Register</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">Talks</a>
+    <span class="badge">Anonymous</span>
+  </header>
+
+  <main>
+    <h2>Create Identity</h2>
+    
+    <div id="error-msg" class="alert"></div>
+
+    <div id="loading" style="text-align: center; padding: 2rem;">
+      Generating your secure token...
+    </div>
+
+    <div id="token-box" class="card" style="display: none; text-align: center;">
+      <h3 style="color: var(--danger);">This is shown ONCE. Save it now.</h3>
+      <p>Store this string safely. If you lose it, you lose access forever.</p>
+      
+      <div style="background: #000; padding: 1rem; border-radius: 4px; margin: 1.5rem 0; word-break: break-all; font-family: monospace; font-size: 1.1rem; color: var(--success);" id="the-token">
+      </div>
+
+      <button id="copy-btn" class="btn btn-secondary">Copy Token</button>
+
+      <div style="margin-top: 2rem;">
+        <a href="profile.html" class="btn">Continue to Setup Profile</a>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Talks — No accounts. No tracking. No logs.
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const data = await apiCall('/api/register', 'POST');
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('token-box').style.display = 'block';
+        document.getElementById('the-token').textContent = data.token;
+        
+        // Auto-login to let them set profile
+        // we don't have JWT from register yet, wait...
+        // Ah, the api spec says register doesn't return JWT. So we shouldn't technically be able to call profile without login.
+        // Wait, to call profile setup, you need JWT. Therefore I should auto-login them right after register!
+        const loginData = await apiCall('/api/login', 'POST', { token: data.token });
+        setToken(loginData.sessionToken, loginData.user.id);
+      } catch (err) {
+        document.getElementById('loading').style.display = 'none';
+        showError(err.message);
+      }
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', () => {
+      const token = document.getElementById('the-token').textContent;
+      navigator.clipboard.writeText(token);
+      document.getElementById('copy-btn').textContent = 'Copied!';
+    });
+  </script>
+</body>
+</html>

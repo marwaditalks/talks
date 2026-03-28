@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talks - Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">Talks</a>
+    <span class="badge">🔒 Anonymous</span>
+  </header>
+
+  <main>
+    <h2>Login</h2>
+    <div id="error-msg" class="alert"></div>
+
+    <div class="card">
+      <form id="login-form">
+        <label for="token-input">Paste your secure token:</label>
+        <input type="password" id="token-input" required autocomplete="off" placeholder="Enter 64-character hex token...">
+        <button type="submit" class="btn" style="width: 100%;">Login</button>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    Talks — No accounts. No tracking. No logs.
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    if (getToken()) {
+      window.location.href = 'feed.html'; // auto redirect if logged in
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tokenInput = document.getElementById('token-input').value.trim();
+      if (!tokenInput) return;
+
+      try {
+        const data = await apiCall('/api/login', 'POST', { token: tokenInput });
+        setToken(data.sessionToken, data.user.id);
+        
+        if (!data.user.username) {
+          window.location.href = 'profile.html';
+        } else {
+          window.location.href = 'feed.html';
+        }
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+  </script>
+</body>
+</html>

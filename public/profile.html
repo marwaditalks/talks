@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Talks - Setup Profile</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <a href="index.html" class="logo">Talks</a>
+    <span class="badge">🔒 Anonymous</span>
+  </header>
+
+  <main>
+    <h2>Setup Profile</h2>
+    <div id="error-msg" class="alert"></div>
+
+    <div class="card">
+      <form id="profile-form">
+        <label for="username">Username (alphanumeric, max 20 chars):</label>
+        <input type="text" id="username" maxlength="20" pattern="^[a-zA-Z0-9_]+$" required placeholder="AnonUser_123">
+
+        <label>Pick an Avatar (Emoji):</label>
+        <div class="emoji-grid" id="emoji-picker">
+          <!-- Emojis populated by JS -->
+        </div>
+        <input type="hidden" id="selected-avatar" value="👽" required>
+
+        <button type="submit" class="btn" style="width: 100%;">Save Profile</button>
+      </form>
+    </div>
+  </main>
+
+  <footer>
+    Talks — No accounts. No tracking. No logs.
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    requireAuth();
+
+    const emojis = ['👽','👻','🦊','🤖','👾','💀','🤡','👹','👺','🚀','🌚','🌟','🍉','🥑','🍔','🍔'];
+    const picker = document.getElementById('emoji-picker');
+    const selectedInput = document.getElementById('selected-avatar');
+
+    emojis.forEach(e => {
+      const btn = document.createElement('div');
+      btn.className = 'emoji-btn';
+      if(e === selectedInput.value) btn.classList.add('selected');
+      btn.textContent = e;
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedInput.value = e;
+      });
+      picker.appendChild(btn);
+    });
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim();
+      const avatar = selectedInput.value;
+
+      try {
+        await apiCall('/api/profile', 'PATCH', { username, avatar });
+        window.location.href = 'feed.html';
+      } catch (err) {
+        showError(err.message);
+      }
+    });
+  </script>
+</body>
+</html>
