@@ -87,23 +87,24 @@ async function checkRateLimit(request: Request, env: Env): Promise<boolean> {
   return true;
 }
 
-const jsonResponse = (data: any, status = 200) =>
+const jsonResponse = (data: any, status = 200, origin = '*') =>
   new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': 'https://talks.yourdomain.com',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     },
   });
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const origin = request.headers.get('Origin') || '*';
     if (request.method === 'OPTIONS') {
       return new Response(null, { headers: {
-        'Access-Control-Allow-Origin': 'https://talks.yourdomain.com',
-        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Origin': origin,
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       }});
     }
